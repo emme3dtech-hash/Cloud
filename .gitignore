@@ -1,0 +1,161 @@
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*~
+.~*
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+.env.local
+.env.*.local
+
+# Environment Variables and Secrets
+.env
+.env.*
+!.env.example
+*.env
+secrets.yaml
+secrets.yml
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Dependency Directories
+node_modules/
+bower_components/
+vendor/
+.bundle/
+venv/
+env/
+ENV/
+.venv
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.eggs/
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Cloud Provider CLI
+.aws/
+.azure/
+.gcp/
+
+# Kubernetes
+*.kubeconfig
+kubeconfig
+*.kube
+
+# Docker
+docker-compose.override.yml
+.dockerignore
+
+# Logs and Temporary Files
+*.log
+logs/
+*.tmp
+*.temp
+tmp/
+temp/
+.cache/
+
+# Build Artifacts
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+out/
+target/
+bin/
+obj/
+
+# Test Coverage
+coverage/
+.coverage
+htmlcov/
+*.cover
+.hypothesis/
+.tox/
+
+# OS and System Files
+*.pid
+*.seed
+*.pid.lock
+.npm
+.node_repl_history
+
+# Backup Files
+*.bak
+*.backup
+*.old
+*~
+
+# Database Files
+*.db
+*.sqlite
+*.sqlite3
+
+# CI/CD
+.github/workflows/*.log
+
+# Documentation Build
+site/
+_site/
+.jekyll-cache/
+
+# Monitoring and Observability
+*.monitoring
+*.metrics
+
+# Local Configuration
+local.config.*
+local.settings.*
+appsettings.local.json
+
+# Package Files
+*.deb
+*.rpm
+*.msi
+*.dmg
