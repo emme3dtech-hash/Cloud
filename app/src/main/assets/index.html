@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Круговые тренировки с таймером</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one phone column (max 480px), four views: programs -> setup -> timer -> result */
+:root{--bg:#eceff3;--card:#ffffff;--ink:#131a25;--mute:#5a6576;--line:#d7dce4;--work:#df4f25;--rest:#17807f;--prep:#b57a08;--fig:#131a25;--fig2:#a3acb9;
+--disp:"Oswald","Arial Narrow",Impact,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10141b;--card:#1a212b;--ink:#eef1f5;--mute:#98a2b1;--line:#2b3440;--work:#ff6d40;--rest:#3bbdb4;--prep:#e8b23a;--fig:#eef1f5;--fig2:#657182}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10141b;--card:#1a212b;--ink:#eef1f5;--mute:#98a2b1;--line:#2b3440;--work:#ff6d40;--rest:#3bbdb4;--prep:#e8b23a;--fig:#eef1f5;--fig2:#657182}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--rest);outline-offset:2px}
+.view{display:none;max-width:480px;margin:0 auto;min-height:100%;padding:16px 16px 28px}
+.view.on{display:block}
+h1,h2,h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.02em;line-height:1.1;text-wrap:balance}
+.fig{display:block;width:100%;height:auto}
+.fig .n{stroke:var(--fig);fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.fig .f{stroke:var(--fig2);fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.fig .hd{fill:var(--fig)}.fig .gr{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.fig .ef{fill:var(--work)}.fig .es{fill:none;stroke:var(--work);stroke-width:3.5}.fig .eb{stroke:var(--work);stroke-width:3.5}.fig .ew{stroke:var(--work);stroke-width:11}.fig .eh{fill:var(--card)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ PROGRAMS ============ -->
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:6px 0 14px}
+.top h1{font-size:30px}
+.top p{color:var(--mute);font-size:13px}
+.stat{display:flex;gap:14px;font-family:var(--disp);font-size:13px;color:var(--mute);text-transform:uppercase;white-space:nowrap}
+.stat b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.plist{display:flex;flex-direction:column;gap:10px}
+.pc{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:10px 14px 10px 8px;border:1px solid var(--line)}
+.pc:active{transform:scale(.99)}
+.pc .th{background:var(--bg);border-radius:10px;padding:2px}
+.pc .num{font-family:var(--disp);color:var(--work);font-size:13px}
+.pc h3{font-size:19px;margin:1px 0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.chip.t{color:var(--card);background:var(--ink)}
+.add{width:100%;margin-bottom:10px;padding:13px;border-radius:14px;border:2px dashed var(--work);color:var(--work);font-family:var(--disp);font-size:17px;text-transform:uppercase;letter-spacing:.03em}
+.add b{font-size:20px}
+.foot{color:var(--mute);font-size:12.5px;margin-top:16px}
+</style>
+<section class="view on" id="home">
+  <div class="top">
+    <div><h1>Круговые тренировки</h1><p>Гиря, гантели, блин. Выбери программу.</p></div>
+    <div class="stat"><div><b id="stN">0</b>трен.</div><div><b id="stM">0</b>мин</div></div>
+  </div>
+  <button class="add" id="addBtn"><b>+</b> Собрать свою программу</button>
+  <div class="plist" id="plist"></div>
+  <p class="foot">Перед стартом разомнись 5 минут. Вес подбирай так, чтобы последние секунды станции шли тяжело, но с ровной техникой. Между тренировками делай день отдыха.</p>
+</section>
+
+<!-- ============ SETUP ============ -->
+<style>
+.back{font-weight:800;color:var(--mute);padding:8px 8px 8px 0;font-size:14px}
+#detail h2{font-size:30px;margin:4px 0 6px}
+#dDesc{color:var(--mute);margin-bottom:14px}
+.acts{display:flex;gap:8px;margin-bottom:12px}
+.acts button{flex:1;padding:9px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:13.5px}
+.acts .del{flex:none;color:var(--work)}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.stp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stp label{display:block;font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.stp div{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.stp output{font-family:var(--disp);font-size:24px;font-variant-numeric:tabular-nums}
+.stp button{width:38px;height:38px;border-radius:10px;background:var(--bg);font-size:22px;font-weight:800;line-height:1}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
+.tog small{display:block;color:var(--mute);font-size:12.5px}
+.sw{flex:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--card);transition:transform .15s}
+[aria-pressed="true"] .sw{background:var(--rest)}[aria-pressed="true"] .sw::after{transform:translateX(18px)}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.opts .tog{margin:0;padding:8px 10px;flex-direction:column;align-items:flex-start;font-size:13px;font-weight:600}
+#detail h3{font-size:15px;color:var(--mute);margin:16px 0 8px}
+.sl{display:flex;flex-direction:column;gap:8px}
+.sr{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px 6px 6px}
+.sr .th{background:var(--bg);border-radius:10px}
+.sr b{font-family:var(--disp);font-size:18px;text-transform:uppercase;font-weight:600;display:block;line-height:1.15}
+.sr i{font-style:normal;font-family:var(--disp);color:var(--work);font-size:13px}
+.sr span{color:var(--mute);font-size:13px;display:block;margin-top:2px}
+.go{position:sticky;bottom:12px;margin-top:16px;width:100%;background:var(--work);color:#fff;border-radius:14px;padding:14px;font-family:var(--disp);font-size:22px;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+.go small{display:block;font:600 12.5px var(--body);text-transform:none;letter-spacing:0;opacity:.9}
+</style>
+<section class="view" id="detail">
+  <button class="back" id="dBack">&larr; Программы</button>
+  <h2 id="dName"></h2>
+  <p id="dDesc"></p>
+  <div class="acts" id="dActs"></div>
+  <div class="set" id="dSet"></div>
+  <button class="tog" id="dFin" aria-pressed="false"><span><b id="dFinName"></b><small id="dFinSub"></small></span><span class="sw"></span></button>
+  <div class="opts">
+    <button class="tog" id="oSnd" aria-pressed="true">Сигналы<span class="sw"></span></button>
+    <button class="tog" id="oVoice" aria-pressed="true">Голос<span class="sw"></span></button>
+    <button class="tog" id="oVib" aria-pressed="true">Вибрация<span class="sw"></span></button>
+  </div>
+  <h3>Станции круга</h3>
+  <div class="sl" id="dSt"></div>
+  <h3 id="dFinH">Финишер</h3>
+  <div class="sl" id="dFinSt"></div>
+  <button class="go" id="dGo">Старт<small id="dTotal"></small></button>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<style>
+#edit h2{font-size:30px;margin:4px 0 10px}
+#edit h3{font-size:15px;color:var(--mute);margin:18px 0 8px}
+.fld label{display:block;font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.fld input{width:100%;font:600 17px var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fld input:focus{outline:3px solid var(--rest);outline-offset:1px}
+.er{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 8px 5px 5px}
+.er .th{background:var(--bg);border-radius:8px}
+.er b{font-family:var(--disp);font-weight:600;text-transform:uppercase;font-size:15px;line-height:1.15}
+.er i{font-style:normal;font-family:var(--disp);color:var(--work);font-size:12px;display:block}
+.er .bt{display:flex;gap:4px}
+.er .bt button{width:36px;height:36px;border-radius:9px;background:var(--bg);font-weight:800;font-size:16px}
+.er .bt button:disabled{opacity:.3}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:14px;color:var(--mute);font-size:13.5px}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.flt button{padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:13px}
+.flt button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 4px 8px;font-size:11.5px;font-weight:600;line-height:1.2;min-width:0;overflow-wrap:anywhere;position:relative}
+.pick button:active{border-color:var(--work)}
+.pick button::after{content:"+";position:absolute;right:5px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--work);color:#fff;font-weight:800;font-size:16px;line-height:22px}
+</style>
+<section class="view" id="edit">
+  <button class="back" id="eBack">&larr; Отмена</button>
+  <h2 id="eTitle">Своя программа</h2>
+  <div class="fld"><label for="eName">Название</label><input id="eName" type="text" maxlength="40" placeholder="Например, Утренний круг" autocomplete="off"></div>
+  <h3 id="eCnt">Мой круг</h3>
+  <div class="sl" id="eList"></div>
+  <h3>Добавить упражнение</h3>
+  <div class="flt" id="eFlt"></div>
+  <div class="pick" id="ePick"></div>
+  <button class="go" id="eSave">Сохранить программу<small id="eSub"></small></button>
+</section>
+
+<!-- ============ TIMER ============ -->
+<style>
+#run{--ph:var(--prep);padding-top:10px;display:none;flex-direction:column;gap:10px}
+#run.on{display:flex}
+#run[data-ph="work"]{--ph:var(--work)}#run[data-ph="rest"],#run[data-ph="rr"]{--ph:var(--rest)}
+.rtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rtop b{font-family:var(--disp);font-size:15px;text-transform:uppercase;color:var(--mute);font-weight:600}
+.rtop button{width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:800}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ph);border-radius:9px;transition:width .3s linear}
+.phase{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--ph);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;gap:8px}
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+.stage .pic{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
+.ring{position:relative}
+.ring svg{display:block;width:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--ph);stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+.ring output{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:64px;font-variant-numeric:tabular-nums;line-height:1}
+#rName{font-size:30px;min-height:1.1em}
+#rCue{color:var(--mute);min-height:2.9em}
+.next{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13.5px;color:var(--mute)}
+.next b{color:var(--ink)}
+.ctl{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;margin-top:auto;padding-top:6px}
+.ctl button{height:60px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-family:var(--disp);font-size:16px;text-transform:uppercase}
+.ctl #rPause{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:20px}
+.toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);font-family:var(--disp);font-size:26px;text-transform:uppercase;padding:12px 22px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;z-index:5}
+.toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet div{background:var(--card);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:10px}
+.sheet h3{font-size:20px}
+.sheet button{padding:14px;border-radius:12px;background:var(--bg);font-weight:800}
+.sheet .dng{background:var(--work);color:#fff}
+</style>
+<section class="view" id="run" data-ph="prep">
+  <div class="rtop"><b id="rProg"></b><button id="rExit" aria-label="Закончить тренировку">&times;</button></div>
+  <div class="bar"><i id="rBar"></i></div>
+  <div class="phase"><span id="rPhase">Приготовься</span><span id="rMeta"></span></div>
+  <div class="stage">
+    <div class="pic"><svg class="fig" id="rFig" viewBox="0 -16 200 204" data-ex="swing" role="img" aria-label="Схема упражнения"></svg></div>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="53"/><circle class="fg" id="rRing" cx="60" cy="60" r="53" stroke-dasharray="333" stroke-dashoffset="0"/></svg><output id="rTime">10</output></div>
+  </div>
+  <h2 id="rName"></h2>
+  <p id="rCue"></p>
+  <div class="next" id="rNext"></div>
+  <div class="ctl">
+    <button id="rPrev">Назад</button>
+    <button id="rPause">Пауза</button>
+    <button id="rSkip">Далее</button>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet"><div><h3>Закончить тренировку?</h3><button id="shGo">Продолжить</button><button class="dng" id="shEnd">Закончить</button></div></div>
+
+<!-- ============ RESULT ============ -->
+<style>
+#done{text-align:left;padding-top:48px}
+#done h2{font-size:54px;color:var(--work)}
+#done p{color:var(--mute);margin:6px 0 20px}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.res div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--mute);text-transform:uppercase;font-weight:600}
+.res b{display:block;font-family:var(--disp);font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums}
+#done button{width:100%;padding:14px;border-radius:14px;font-family:var(--disp);font-size:18px;text-transform:uppercase;margin-bottom:10px;background:var(--card);border:1px solid var(--line)}
+#done #dnAgain{background:var(--work);color:#fff;border-color:var(--work)}
+</style>
+<section class="view" id="done">
+  <h2>Готово</h2>
+  <p id="dnName"></p>
+  <div class="res"><div><b id="dnT">0:00</b>время</div><div><b id="dnR">0</b>кругов</div><div><b id="dnS">0</b>станций</div></div>
+  <button id="dnAgain">Ещё раз</button>
+  <button id="dnHome">К программам</button>
+</section>
+
+<script>
+"use strict";
+/* ---------- exercises: pose = hipX,hipY,torso°, footL x,y, footR x,y, handL x,y, handR x,y, [head°] ---------- */
+const P=(...a)=>a, ST=[96,178,106,178];
+const EX={
+swing:{n:"Махи гирей",c:"Разгон тазом, спина ровная, руки расслаблены. Гиря летит до уровня груди.",eq:"kb2",al:1,f:[P(88,118,-35,92,178,104,178,95,132,95,132),P(98,106,-90,92,178,104,178,148,58,148,58)]},
+thruster:{n:"Трастеры с гантелями",c:"Глубокий присед, из него одним движением жим вверх. Пятки на полу.",eq:"db",f:[P(86,140,-70,96,178,108,178,112,90,112,90),P(100,106,-90,96,178,108,178,102,6,102,6)]},
+goblet:{n:"Гоблет-присед с гирей",c:"Гиря у груди, локти вниз. Колени смотрят по носкам, спина прямая.",eq:"kb2",f:[P(100,106,-90,96,178,108,178,112,68,112,68),P(86,140,-68,96,178,108,178,118,102,118,102)]},
+plsquat:{n:"Присед с блином у груди",c:"Блин прижат к груди. Садись до параллели, вставай через пятки.",eq:"pl",f:[P(100,106,-90,96,178,108,178,114,74,114,74),P(86,140,-68,96,178,108,178,120,106,120,106)]},
+cleanjerk:{n:"Взятие на грудь и толчок",c:"Гиря с пола на грудь, подсед и толчок вверх. Половину времени на каждую руку.",eq:"kb1",seg:.6,f:[P(90,120,-45,94,178,106,178,106,112,112,135),P(100,108,-90,94,178,106,178,94,106,110,64),P(100,106,-90,94,178,106,178,94,104,102,6)]},
+row:{n:"Тяга гантелей в наклоне",c:"Наклон с прямой спиной. Тяни локти назад к поясу, своди лопатки.",eq:"db",f:[P(84,116,-25,90,178,102,178,130,145,130,145),P(84,116,-25,90,178,102,178,118,108,118,108)]},
+kbrow:{n:"Тяга гири одной рукой",c:"Свободная рука упирается в колено. Тяни гирю к поясу, корпус не разворачивай.",eq:"kb1",f:[P(84,116,-25,90,178,102,178,112,140,130,145),P(84,116,-25,90,178,102,178,112,140,118,108)]},
+rdl:{n:"Румынская тяга с гантелями",c:"Таз уходит назад, колени чуть согнуты. Гантели скользят вдоль ног.",eq:"db",f:[P(100,106,-90,96,178,106,178,104,106,104,106),P(86,112,-20,96,178,106,178,128,146,128,146)]},
+lunge:{n:"Обратные выпады",c:"Шаг назад, колено почти касается пола. Корпус вертикально. Меняй ноги.",eq:"db",f:[P(100,106,-90,96,178,104,178,98,106,102,106),P(96,132,-90,56,176,116,178,94,132,98,132)]},
+sumo:{n:"Сумо-тяга гири",c:"Ноги широко, гиря между стоп. Встань за счёт ног и ягодиц, спина ровная.",eq:"kb2",f:[P(86,128,-40,92,178,106,178,118,147,118,147),P(100,106,-90,92,178,106,178,102,106,102,106)]},
+bridge:{n:"Ягодичный мост с блином",c:"Блин на бёдрах. Толкай таз вверх, наверху сожми ягодицы на секунду.",eq:"pl",f:[P(100,168,180,150,178,154,178,96,158,96,158,180),P(97,146,155,150,178,154,178,93,136,93,136,180)]},
+halo:{n:"Ореол с блином",c:"Веди блин вокруг головы близко к ней. Корпус неподвижен, пресс напряжён.",eq:"pl",v:"f",seg:.55,f:[P(100,106,-90,84,178,116,178,74,36,90,30),P(100,106,-90,84,178,116,178,92,16,108,16),P(100,106,-90,84,178,116,178,110,30,126,36),P(100,106,-90,84,178,116,178,92,68,108,68)]},
+twist:{n:"Русские скручивания с блином",c:"Корпус отклонён назад, стопы на весу. Переноси блин из стороны в сторону.",eq:"pl",seg:.5,f:[P(96,166,-125,150,160,152,160,104,132,104,132),P(96,166,-125,150,160,152,160,84,152,84,152)]},
+plank:{n:"Планка",c:"Тело в одну линию от макушки до пяток. Живот втянут, не провисай в пояснице.",eq:"",seg:1.5,f:[P(92,140,-14,28,174,24,174,142,178,138,178),P(92,143,-13,28,174,24,174,142,178,138,178)]},
+pushup:{n:"Отжимания",c:"Локти под 45° к корпусу. Опускайся грудью к полу, тело прямое.",eq:"",f:[P(92,140,-14,28,174,24,174,142,178,138,178),P(92,154,-6,28,174,24,174,142,178,138,178)]},
+climber:{n:"Альпинист",c:"Из упора лёжа быстро подтягивай колени к груди по очереди. Таз не задирай.",eq:"",seg:.32,f:[P(92,138,-14,28,174,86,172,142,178,138,178),P(92,138,-14,86,172,28,174,142,178,138,178)]},
+burpee:{n:"Берпи",c:"Упор присев, прыжок в планку, обратно и выпрыгивание вверх. Держи ровный темп.",eq:"",seg:.42,f:[P(100,106,-90,96,178,104,178,98,106,102,106),P(82,146,-30,96,178,104,178,130,176,126,176),P(80,142,-14,16,174,20,174,130,178,126,178),P(82,146,-30,96,178,104,178,130,176,126,176),P(100,98,-90,96,170,104,170,118,6,114,6)]},
+jack:{n:"Джампинг-джек",c:"Прыжком ноги врозь и руки вверх, прыжком обратно. Приземляйся мягко.",eq:"",v:"f",es:[1,-1],seg:.24,f:[P(100,106,-90,94,178,106,178,82,104,118,104),P(100,105,-90,83,177,117,177,40,56,160,56),P(100,104,-90,72,176,128,176,80,10,120,10),P(100,105,-90,83,177,117,177,40,56,160,56)]},
+press:{n:"Жим гантелей стоя",c:"Гантели от плеч строго вверх. Пресс и ягодицы напряжены, не прогибайся.",eq:"db",v:"f",f:[P(100,106,-90,84,178,116,178,72,54,128,54),P(100,106,-90,84,178,116,178,80,6,120,6)]},
+curl:{n:"Сгибания на бицепс",c:"Локти прижаты к корпусу. Поднимай без раскачки, опускай медленно.",eq:"db",f:[P(100,106,-90,96,178,106,178,104,106,104,106),P(100,106,-90,96,178,106,178,116,66,116,66)]},
+triceps:{n:"Разгибания с блином из-за головы",c:"Локти смотрят вперёд и не расходятся. Опускай блин за голову, выпрямляй руки.",eq:"pl",bh:1,f:[P(100,106,-90,96,178,106,178,88,40,88,40),P(100,106,-90,96,178,106,178,100,6,100,6)]},
+goodm:{n:"Наклоны с блином",c:"Блин у груди. Наклон с прямой спиной за счёт отведения таза, колени мягкие.",eq:"pl",f:[P(100,106,-90,96,178,106,178,110,74,110,74),P(86,112,-20,96,178,106,178,126,108,126,108)]},
+superman:{n:"Супермен",c:"Лёжа на животе, одновременно подними руки и ноги. Задержись на секунду.",eq:"",seg:1,f:[P(80,168,0,10,172,12,172,180,170,178,170),P(80,168,-14,14,152,16,152,176,138,174,138)]},
+legraise:{n:"Подъём ног лёжа",c:"Поясница прижата к полу. Поднимай прямые ноги, опускай медленно, пол не касайся.",eq:"",seg:1,f:[P(110,170,180,180,168,180,170,110,174,110,174),P(110,170,180,112,100,116,100,110,174,110,174)]},
+situp:{n:"Подъём корпуса с блином",c:"Блин у груди, стопы на полу. Поднимайся до положения сидя, опускайся плавно.",eq:"pl",seg:1,f:[P(110,170,180,160,178,162,178,84,152,84,152),P(110,170,248,160,178,162,178,108,128,108,128)]},
+farmer:{n:"Прогулка фермера с блинами",c:"Блины в опущенных руках. Плечи назад, шагай ровно, не раскачивайся.",eq:"pl2",seg:.45,f:[P(100,108,-90,82,176,118,178,98,108,102,108),P(100,108,-90,118,178,82,176,98,108,102,108)]},
+ohwalk:{n:"Ходьба с блином над головой",c:"Блин на прямых руках над головой. Шагай на месте или по комнате, рёбра не выпячивай.",eq:"pl",seg:.45,f:[P(100,108,-90,82,176,118,178,98,6,102,6),P(100,108,-90,118,178,82,176,98,6,102,6)]},
+wheel:{n:"Руль с блином",c:"Блин на вытянутых руках перед собой. Вращай как руль влево и вправо, плечи опущены.",eq:"pl",v:"f",pr:17,f:[P(100,106,-90,84,178,116,178,80,82,120,100),P(100,106,-90,84,178,116,178,80,100,120,82)]},
+chop:{n:"Дровосек с блином",c:"От бедра по диагонали вверх к противоположному плечу. Половину времени на каждую сторону.",eq:"pl",v:"f",f:[P(100,112,-90,82,178,118,178,64,112,78,118),P(100,106,-90,82,178,118,178,122,14,136,22)]},
+jsquat:{n:"Приседания с выпрыгиванием",c:"Присед и мощный прыжок вверх. Приземляйся мягко, сразу в следующий присед.",eq:"",seg:.4,f:[P(86,140,-68,96,178,108,178,118,110,118,110),P(100,98,-90,96,170,108,170,92,96,92,96)]}
+};
+const EQN={kb1:"гиря",kb2:"гиря",db:"гантели",pl:"блин",pl2:"блин"};
+
+/* ---------- programs ---------- */
+const PR=[
+{id:"base",name:"Базовый круг",tag:"Всё тело",desc:"Твой комплекс: пять станций на всё тело в режиме 40 секунд работы и 20 секунд отдыха.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"swing"},{e:"thruster"},{e:"halo"},{e:"cleanjerk",h:1},{e:"row"}],
+ fin:{name:"Махи и планка",rd:6,it:[{e:"swing",s:20,n:"10 махов гирей."},{e:"plank",s:10,n:"Планка 10 секунд."}]}},
+{id:"legs",name:"Ноги и ягодицы",tag:"Низ тела",desc:"Приседы, тяги и выпады. Основная нагрузка на бёдра и ягодицы.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"goblet"},{e:"rdl"},{e:"lunge"},{e:"sumo"},{e:"bridge"}],
+ fin:{name:"Выпрыгивания и планка",rd:4,it:[{e:"jsquat",s:30},{e:"plank",s:15}]}},
+{id:"upper",name:"Верх тела",tag:"Плечи, спина, руки",desc:"Жимы и тяги с гантелями, отжимания и работа на руки.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"press"},{e:"row"},{e:"pushup"},{e:"curl"},{e:"triceps"}],
+ fin:{name:"Отжимания и планка",rd:6,it:[{e:"pushup",s:20},{e:"plank",s:10}]}},
+{id:"core",name:"Пресс и кор",tag:"Корпус",desc:"Шесть коротких станций на пресс, косые мышцы и стабилизаторы.",w:30,r:15,rr:60,rd:4,
+ st:[{e:"twist"},{e:"plank"},{e:"legraise"},{e:"situp"},{e:"halo"},{e:"climber"}],
+ fin:{name:"Альпинист и планка",rd:4,it:[{e:"climber",s:30},{e:"plank",s:15}]}},
+{id:"tabata",name:"Табата 20/10",tag:"Интервалы",desc:"Классический режим: 20 секунд на максимум, 10 секунд отдыха. Коротко и очень интенсивно.",w:20,r:10,rr:60,rd:4,
+ st:[{e:"swing"},{e:"thruster"},{e:"burpee"},{e:"climber"}]},
+{id:"emom",name:"EMOM 12 минут",tag:"Каждую минуту",desc:"В начале каждой минуты делаешь заданные повторы, остаток минуты отдыхаешь. Сигнал даёт старт новой минуты.",w:60,r:0,rr:0,rd:4,
+ st:[{e:"swing",n:"15 махов, затем отдых до конца минуты."},{e:"thruster",n:"10 трастеров, затем отдых до конца минуты."},{e:"burpee",n:"8 берпи, затем отдых до конца минуты."}]},
+{id:"kb",name:"Гиревой поток",tag:"Только гиря",desc:"Весь круг с одной гирей: махи, толчок, присед и тяги.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"swing"},{e:"cleanjerk",h:1},{e:"goblet"},{e:"kbrow",h:1},{e:"sumo"}],
+ fin:{name:"Присед и махи",rd:3,it:[{e:"goblet",s:40},{e:"swing",s:20}]}},
+{id:"hiit",name:"Жиросжигание",tag:"Кардио",desc:"Длинная работа и короткий отдых. Шесть станций с высоким пульсом.",w:45,r:15,rr:90,rd:4,
+ st:[{e:"burpee"},{e:"swing"},{e:"jack"},{e:"thruster"},{e:"climber"},{e:"lunge"}]},
+{id:"back",name:"Спина и осанка",tag:"Задняя цепь",desc:"Тяги и наклоны для спины, ягодиц и разгибателей. Темп спокойный, техника в приоритете.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"row"},{e:"rdl"},{e:"goodm"},{e:"superman"},{e:"kbrow",h:1},{e:"plank"}]},
+{id:"plate",name:"Только блин",tag:"Один снаряд",desc:"Шесть упражнений с одним блином на ноги, плечи и корпус.",w:40,r:20,rr:75,rd:4,
+ st:[{e:"plsquat"},{e:"halo"},{e:"wheel"},{e:"chop",h:1},{e:"twist"},{e:"ohwalk"}],
+ fin:{name:"Переноска блинов",rd:3,it:[{e:"farmer",s:40},{e:"ohwalk",s:20}]}},
+{id:"easy",name:"Лёгкий старт",tag:"Восстановление",desc:"Равные отрезки работы и отдыха, простые движения. Для первой недели или лёгкого дня.",w:30,r:30,rr:60,rd:3,
+ st:[{e:"goblet"},{e:"row"},{e:"bridge"},{e:"halo"},{e:"plank"}]}
+];
+
+/* ---------- figure drawing ---------- */
+function ik(ax,ay,bx,by,l,s){const dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy)||.001,b=Math.atan2(dy,dx),D=Math.min(d,2*l-.01),a=Math.acos(Math.min(1,D/(2*l))),q=b+s*a;return[ax+l*Math.cos(q),ay+l*Math.sin(q),ax+D*Math.cos(b),ay+D*Math.sin(b)]}
+const r1=v=>Math.round(v*10)/10;
+function pose(ex,t){const F=ex.f,n=F.length,u=(t/(ex.seg||.8))%n,i=Math.floor(u),k=.5-.5*Math.cos(Math.PI*(u-i)),a=F[i],b=F[(i+1)%n],p=[];for(let j=0;j<12;j++){const x=a[j]===undefined?a[2]:a[j],y=b[j]===undefined?b[2]:b[j];p.push(x+(y-x)*k)}return p}
+function figSVG(key,t){const ex=EX[key],p=pose(ex,t),fr=ex.v==="f",R=Math.PI/180;
+ const nx=p[0]+50*Math.cos(p[2]*R),ny=p[1]+50*Math.sin(p[2]*R),hx=nx+16*Math.cos(p[11]*R),hy=ny+16*Math.sin(p[11]*R);
+ const sw=fr?14:0,hw=fr?8:0,ks=ex.ks||(fr?[1,-1]:[-1,-1]),es=ex.es||(fr?[-1,1]:[1,1]);
+ const S=[[nx-sw,ny],[nx+sw,ny]],H=[[p[0]-hw,p[1]],[p[0]+hw,p[1]]],L=[],A=[];
+ for(let i=0;i<2;i++){L[i]=ik(H[i][0],H[i][1],p[3+i*2],p[4+i*2],36,ks[i]);A[i]=ik(S[i][0],S[i][1],p[7+i*2],p[8+i*2],26,es[i])}
+ const ln=(c,a)=>`<polyline class="${c}" points="${a.map(r1).join(" ")}"/>`;
+ const arm=i=>ln(fr||i?"n":"f",[S[i][0],S[i][1],A[i][0],A[i][1],A[i][2],A[i][3]]);
+ const leg=i=>ln(fr||i?"n":"f",[H[i][0],H[i][1],L[i][0],L[i][1],L[i][2],L[i][3]]);
+ const hand=i=>[A[i][2],A[i][3]],mid=[(A[0][2]+A[1][2])/2,(A[0][3]+A[1][3])/2];
+ const dir=i=>{if(!ex.al)return[0,1];const dx=A[i][2]-A[i][0],dy=A[i][3]-A[i][1],d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]};
+ const kb=(c,d)=>`<circle class="es" cx="${r1(c[0]+d[0]*4)}" cy="${r1(c[1]+d[1]*4)}" r="5.5"/><circle class="ef" cx="${r1(c[0]+d[0]*16)}" cy="${r1(c[1]+d[1]*16)}" r="10"/>`;
+ const db=c=>`<line class="eb" x1="${r1(c[0]-9)}" y1="${r1(c[1])}" x2="${r1(c[0]+9)}" y2="${r1(c[1])}"/><line class="ew" x1="${r1(c[0]-11)}" y1="${r1(c[1])}" x2="${r1(c[0]-6)}" y2="${r1(c[1])}"/><line class="ew" x1="${r1(c[0]+6)}" y1="${r1(c[1])}" x2="${r1(c[0]+11)}" y2="${r1(c[1])}"/>`;
+ const pl=(c,r)=>`<circle class="ef" cx="${r1(c[0])}" cy="${r1(c[1])}" r="${r}"/><circle class="eh" cx="${r1(c[0])}" cy="${r1(c[1])}" r="3.2"/>`;
+ let eq="";
+ if(ex.eq==="kb2")eq=kb(mid,dir(1));else if(ex.eq==="kb1")eq=kb(hand(1),dir(1));
+ else if(ex.eq==="db")eq=db(hand(0))+db(hand(1));
+ else if(ex.eq==="pl")eq=pl(mid,ex.pr||13);
+ else if(ex.eq==="pl2")eq=pl([mid[0],mid[1]+14],13);
+ let s=`<line class="gr" x1="8" y1="183" x2="192" y2="183"/>`;
+ if(ex.bh)s+=eq;
+ s+=arm(0)+leg(0);
+ if(fr)s+=ln("n",[S[0][0],S[0][1],S[1][0],S[1][1]])+ln("n",[H[0][0],H[0][1],H[1][0],H[1][1]]);
+ s+=`<line class="n" style="stroke-width:9" x1="${r1(p[0])}" y1="${r1(p[1])}" x2="${r1(nx)}" y2="${r1(ny)}"/>`+leg(1)+`<circle class="hd" cx="${r1(hx)}" cy="${r1(hy)}" r="10.5"/>`+arm(1);
+ if(!ex.bh)s+=eq;
+ return s}
+const figTag=(key,stat)=>`<svg class="fig" viewBox="0 -16 200 204" data-ex="${key}"${stat?' data-static="1"':""} role="img" aria-label="${EX[key].n}"></svg>`;
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let lastPaint=0;
+function paint(now){requestAnimationFrame(paint);if(now-lastPaint<33)return;lastPaint=now;
+ document.querySelectorAll(".view.on svg.fig[data-ex]").forEach(el=>{const k=el.dataset.ex,ex=EX[k];
+  if(el.dataset.static||still){if(el.dataset.done!==k){el.innerHTML=figSVG(k,(ex.th||1)*(ex.seg||.8));el.dataset.done=k}}
+  else el.innerHTML=figSVG(k,now/1000)})}
+requestAnimationFrame(paint);
+
+/* ---------- storage ---------- */
+let DB={cfg:{},log:[],custom:[],snd:true,voice:true,vib:true};
+try{const s=JSON.parse(localStorage.getItem("krug.v1"));if(s)DB=Object.assign(DB,s)}catch(e){}
+const save=()=>{try{localStorage.setItem("krug.v1",JSON.stringify(DB))}catch(e){}};
+const $=id=>document.getElementById(id);
+const ALL=()=>PR.concat(DB.custom||[]);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HALF={cleanjerk:1,kbrow:1,chop:1};
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+function cfgOf(p){const c=DB.cfg[p.id]||{};return{w:c.w??p.w,r:c.r??p.r,rr:c.rr??p.rr,rd:c.rd??p.rd,fin:c.fin??false}}
+function build(p,c){const ph=[{t:"prep",s:10}],n=p.st.length;
+ for(let r=1;r<=c.rd;r++)p.st.forEach((st,i)=>{ph.push({t:"work",s:c.w,e:st.e,n:st.n,h:st.h,r,i:i+1});
+  if(i<n-1){if(c.r>0)ph.push({t:"rest",s:c.r})}else if(r<c.rd&&c.rr>0)ph.push({t:"rr",s:c.rr})});
+ if(p.fin&&c.fin){ph.push({t:"rest",s:30,fin:1});for(let r=0;r<p.fin.rd;r++)p.fin.it.forEach(it=>ph.push({t:"work",s:it.s,e:it.e,n:it.n,fin:1}))}
+ let nx=null;for(let i=ph.length-1;i>=0;i--){ph[i].nx=nx;if(ph[i].t==="work")nx=ph[i]}
+ return ph}
+const total=ph=>ph.reduce((a,x)=>a+x.s,0);
+const eqOf=p=>{const s=new Set();p.st.forEach(x=>{const q=EQN[EX[x.e].eq];if(q)s.add(q)});return[...s]};
+function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id));scrollTo(0,0)}
+
+/* ---------- home ---------- */
+function renderHome(){
+ $("stN").textContent=DB.log.length;$("stM").textContent=Math.round(DB.log.reduce((a,x)=>a+x.s,0)/60);
+ $("plist").innerHTML=ALL().map((p,i)=>{const c=cfgOf(p),t=total(build(p,c));
+  return`<button class="pc" data-i="${i}"><span class="th">${figTag(p.st[0].e,1)}</span><span><span class="num">${String(i+1).padStart(2,"0")} · ${p.tag}</span><h3>${esc(p.name)}</h3><span class="chips"><span class="chip t">${Math.round(t/60)} мин</span><span class="chip">${c.w}/${c.r} × ${c.rd}</span>${eqOf(p).map(e=>`<span class="chip">${e}</span>`).join("")}</span></span></button>`}).join("")}
+$("plist").addEventListener("click",e=>{const b=e.target.closest(".pc");if(b)openDetail(+b.dataset.i)});
+
+/* ---------- detail ---------- */
+let cur=null;
+const SET=[["rd","Круги",1,10,1],["w","Работа, с",10,120,5],["r","Отдых, с",0,90,5],["rr","Между кругами, с",0,180,15]];
+function openDetail(i){cur=typeof i==="number"?ALL()[i]:i;const p=cur;
+ $("dActs").innerHTML=p.custom?'<button id="aEdit">Изменить упражнения</button><button class="del" id="aDel">Удалить</button>':'<button id="aCopy">Сделать свою на основе этой</button>';
+ $("dName").textContent=p.name;$("dDesc").textContent=p.desc;
+ $("dSt").innerHTML=p.st.map((s,j)=>row(s.e,j+1,s.n)).join("");
+ const f=p.fin;$("dFin").style.display=$("dFinH").style.display=f?"":"none";$("dFinSt").innerHTML="";
+ if(f){$("dFinName").textContent="Финишер: "+f.name;$("dFinSub").textContent=mmss(f.rd*f.it.reduce((a,x)=>a+x.s,0))+" в конце, по желанию";
+  $("dFinSt").innerHTML=f.it.map(s=>row(s.e,s.s+" с",s.n)).join("")}
+ renderSet();show("detail")}
+const row=(e,lab,n)=>`<div class="sr"><span class="th">${figTag(e)}</span><span><i>${lab}</i><b>${EX[e].n}</b><span>${n||EX[e].c}</span></span></div>`;
+function renderSet(){const c=cfgOf(cur);
+ $("dSet").innerHTML=SET.map(([k,l])=>`<div class="stp"><label for="o_${k}">${l}</label><div><button data-k="${k}" data-d="-1" aria-label="Меньше">&minus;</button><output id="o_${k}">${c[k]}</output><button data-k="${k}" data-d="1" aria-label="Больше">+</button></div></div>`).join("");
+ $("dFin").setAttribute("aria-pressed",c.fin);$("dFinH").style.opacity=$("dFinSt").style.opacity=c.fin?1:.45;
+ $("dTotal").textContent="Всего "+mmss(total(build(cur,c)));
+ [["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",DB[k]))}
+function setCfg(k,v){DB.cfg[cur.id]=Object.assign(cfgOf(cur),{[k]:v});save();renderSet()}
+$("dSet").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const s=SET.find(x=>x[0]===b.dataset.k),c=cfgOf(cur);
+ setCfg(s[0],Math.max(s[2],Math.min(s[3],c[s[0]]+s[4]*b.dataset.d)))});
+$("dFin").onclick=()=>setCfg("fin",!cfgOf(cur).fin);
+[["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).onclick=()=>{DB[k]=!DB[k];save();renderSet();if(k==="snd"&&DB.snd){audio();beep(1320,.15)}});
+$("dBack").onclick=()=>{renderHome();show("home")};
+
+/* ---------- editor: own programs ---------- */
+let ED=null,flt="all";
+const FL=[["all","Все"],["kb","Гиря"],["db","Гантели"],["pl","Блин"],["no","Без снаряда"]];
+const grp=k=>{const q=EX[k].eq;return q?q.slice(0,2):"no"};
+function openEdit(src){
+ if(src&&src.custom)ED={id:src.id,st:src.st.map(s=>s.e),base:src};
+ else ED={id:null,st:src?src.st.map(s=>s.e):[],base:src?Object.assign({},src,cfgOf(src)):null};
+ $("eName").value=src?(src.custom?src.name:src.name+" (моя)"):"";
+ $("eTitle").textContent=src&&src.custom?"Изменить программу":"Своя программа";flt="all";renderEdit();show("edit")}
+function renderEdit(){const n=ED.st.length;
+ $("eCnt").textContent="Мой круг: "+n+" "+(n%10===1&&n!==11?"станция":n%10>=2&&n%10<=4&&(n<10||n>20)?"станции":"станций");
+ $("eList").innerHTML=n?ED.st.map((k,i)=>`<div class="er"><span class="th">${figTag(k,1)}</span><span><i>${i+1}</i><b>${EX[k].n}</b></span><span class="bt"><button data-a="up" data-i="${i}" aria-label="Выше"${i?"":" disabled"}>&uarr;</button><button data-a="dn" data-i="${i}" aria-label="Ниже"${i<n-1?"":" disabled"}>&darr;</button><button data-a="rm" data-i="${i}" aria-label="Убрать">&times;</button></span></div>`).join(""):'<div class="empty">Пока пусто. Нажимай на упражнения ниже, они встанут в круг по порядку. Одно упражнение можно добавить несколько раз.</div>';
+ $("eFlt").innerHTML=FL.map(([k,l])=>`<button data-f="${k}" aria-pressed="${flt===k}">${l}</button>`).join("");
+ $("ePick").innerHTML=Object.keys(EX).filter(k=>flt==="all"||grp(k)===flt).map(k=>`<button data-k="${k}">${figTag(k,1)}${EX[k].n}</button>`).join("");
+ $("eSub").textContent=n?"Время и круги настроишь на следующем экране":"Добавь хотя бы одно упражнение"}
+$("eFlt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){flt=b.dataset.f;renderEdit()}});
+$("ePick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(ED.st.length>=12)return toast("Максимум 12 станций");ED.st.push(b.dataset.k);renderEdit();toast("Добавлено")});
+$("eList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,a=b.dataset.a,s=ED.st;
+ if(a==="rm")s.splice(i,1);else{const j=a==="up"?i-1:i+1;[s[i],s[j]]=[s[j],s[i]]}renderEdit()});
+$("eSave").onclick=()=>{if(!ED.st.length)return toast("Добавь упражнение");
+ const b=ED.base||{},eqs=new Set(ED.st.map(k=>EQN[EX[k].eq]).filter(Boolean));
+ const p={id:ED.id||"c"+Date.now(),custom:1,name:$("eName").value.trim()||"Моя программа "+(DB.custom.length+1),tag:"Своя",
+  desc:"Собственная программа"+(eqs.size?": "+[...eqs].join(", ")+".":" без снарядов."),w:b.w||40,r:b.r??20,rr:b.rr??75,rd:b.rd||4,st:ED.st.map(e=>HALF[e]?{e,h:1}:{e})};
+ const i=DB.custom.findIndex(x=>x.id===p.id);if(i>=0)DB.custom[i]=p;else DB.custom.push(p);save();openDetail(p);toast("Сохранено")};
+$("eBack").onclick=()=>{if(ED.id)openDetail(ED.base);else{renderHome();show("home")}};
+$("addBtn").onclick=()=>openEdit(null);
+$("dActs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.id==="aDel"){if(b.dataset.sure){DB.custom=DB.custom.filter(x=>x.id!==cur.id);delete DB.cfg[cur.id];save();renderHome();show("home");toast("Удалено")}else{b.dataset.sure=1;b.textContent="Точно удалить?"}}
+ else openEdit(cur)});
+
+/* ---------- signals ---------- */
+let ac=null;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}
+function beep(f,d,at=0,v=.35){if(!DB.snd||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type="square";o.frequency.value=f;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const vib=p=>{if(!DB.vib)return;try{if(window.Android)Android.vibrate([].concat(p).join(","));else navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function say(t){if(!DB.voice)return;if(window.Android){try{Android.say(t)}catch(e){}return}try{const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const SIG={tick(){beep(880,.1);vib(40)},work(){beep(1320,.5);vib(400)},rest(){beep(520,.18);beep(520,.18,.26);vib([150,80,150])},
+ half(){beep(990,.1);beep(990,.1,.16);vib([80,60,80])},end(){[660,880,1100,1320].forEach((f,i)=>beep(f,i===3?.6:.16,i*.18));vib([200,100,200,100,500])}};
+let toastT;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),1800)}
+let wl=null;async function wake(on){try{if(on){wl=await navigator.wakeLock.request("screen")}else if(wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(RUN&&!RUN.paused&&document.visibilityState==="visible")wake(true)});
+
+/* ---------- timer ---------- */
+let RUN=null,iv=null;
+const PHN={prep:"Приготовься",work:"Работа",rest:"Отдых",rr:"Отдых между кругами"};
+function start(){audio();const c=cfgOf(cur),ph=build(cur,c);
+ RUN={p:cur,c,ph,i:0,end:0,left:0,paused:false,last:-1,t0:Date.now(),tot:total(ph)};
+ $("rProg").textContent=cur.name;show("run");wake(true);enter(0,true);clearInterval(iv);iv=setInterval(tick,100)}
+function enter(i,quiet){const R=RUN;if(i>=R.ph.length)return finish();if(i<0)i=0;R.i=i;const x=R.ph[i];
+ R.left=x.s*1000;R.end=Date.now()+R.left;R.last=-1;x.hd=false;
+ const ex=x.t==="work"?x:x.nx,E=ex?EX[ex.e]:null;
+ $("run").dataset.ph=x.t;$("rPhase").textContent=x.fin&&x.t==="work"?"Финишер":PHN[x.t];
+ $("rMeta").textContent=x.t==="work"&&!x.fin?`Круг ${x.r}/${R.c.rd} · ${x.i}/${R.p.st.length}`:x.t==="rr"?`Дальше круг ${x.nx.r}/${R.c.rd}`:"";
+ if(E){$("rFig").dataset.ex=ex.e;$("rName").textContent=(x.t==="work"?"":"Далее: ")+E.n;$("rCue").textContent=ex.n||E.c}
+ const nw=x.t==="work"?x.nx:null;
+ $("rNext").innerHTML=x.t==="work"?(nw?`Следующее: <b>${EX[nw.e].n}</b>`:"Это <b>последний отрезок</b>"):x.fin?"Впереди <b>финишер</b>":x.t==="prep"?"Займи место, возьми снаряд":"Дыши, встряхни руки, подойди к снаряду";
+ if(!quiet){if(x.t==="work"){SIG.work();say(E.n)}else{SIG.rest();say((x.t==="rr"?"Отдых между кругами. ":"Отдых. ")+(E?"Далее "+E.n:""))}}
+ else say("Приготовься. "+(E?E.n:""));
+ draw()}
+function draw(){const R=RUN,x=R.ph[R.i],left=R.paused?R.left:Math.max(0,R.end-Date.now()),sec=Math.ceil(left/1000);
+ $("rTime").textContent=sec>=60?mmss(sec):sec;$("rRing").style.strokeDashoffset=333*(1-left/(x.s*1000));
+ let done=0;for(let j=0;j<R.i;j++)done+=R.ph[j].s;$("rBar").style.width=(100*(done+x.s-left/1000)/R.tot)+"%";return{left,sec,x}}
+function tick(){const R=RUN;if(!R||R.paused)return;const{left,sec,x}=draw();
+ if(sec!==R.last){R.last=sec;if(sec<=3&&sec>0&&left>0)SIG.tick();
+  if(x.h&&!x.hd&&sec===Math.floor(x.s/2)){x.hd=true;SIG.half();toast("Смени руку");say("Смени руку")}}
+ if(left<=0)enter(R.i+1)}
+function pause(v){const R=RUN;if(!R||R.paused===v)return;R.paused=v;if(v){R.left=Math.max(0,R.end-Date.now());try{window.Android?Android.hush():speechSynthesis.cancel()}catch(e){}}else{audio();R.end=Date.now()+R.left}
+ $("rPause").textContent=v?"Продолжить":"Пауза";wake(!v)}
+function stop(){clearInterval(iv);wake(false);try{window.Android?Android.hush():speechSynthesis.cancel()}catch(e){}}
+function finish(){const R=RUN,sec=Math.round((Date.now()-R.t0)/1000);stop();SIG.end();say("Тренировка закончена. Отличная работа");
+ DB.log.push({id:R.p.id,ts:Date.now(),s:sec});if(DB.log.length>500)DB.log.shift();save();
+ $("dnName").textContent=R.p.name+". Попей воды и походи пару минут, чтобы пульс успокоился.";
+ $("dnT").textContent=mmss(sec);$("dnR").textContent=R.c.rd;$("dnS").textContent=R.ph.filter(x=>x.t==="work").length;RUN=null;show("done")}
+$("dGo").onclick=start;
+$("rPause").onclick=()=>pause(!RUN.paused);
+$("rSkip").onclick=()=>{audio();const p=RUN.paused;enter(RUN.i+1,p);if(RUN&&p){RUN.left=RUN.ph[RUN.i].s*1000;draw()}};
+$("rPrev").onclick=()=>{audio();const R=RUN,p=R.paused,x=R.ph[R.i],used=x.s*1000-(p?R.left:R.end-Date.now());enter(used>3000?R.i:R.i-1,p);if(p){R.left=R.ph[R.i].s*1000;draw()}};
+$("rExit").onclick=()=>{pause(true);$("sheet").classList.add("on")};
+$("shGo").onclick=()=>{$("sheet").classList.remove("on");pause(false)};
+$("shEnd").onclick=()=>{$("sheet").classList.remove("on");stop();RUN=null;$("rPause").textContent="Пауза";renderHome();show("home")};
+$("dnAgain").onclick=()=>{$("rPause").textContent="Пауза";start()};
+$("dnHome").onclick=()=>{renderHome();show("home")};
+window.__back=()=>{const v=document.querySelector(".view.on").id;if($("sheet").classList.contains("on")){$("shGo").click();return true}if(v==="home")return false;if(v==="run"){$("rExit").click();return true}if(v==="edit"){$("eBack").click();return true}renderHome();show("home");return true};
+renderHome();
+</script>
+</body>
+</html>
