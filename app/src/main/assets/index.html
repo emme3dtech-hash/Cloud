@@ -103,7 +103,8 @@ h1,h2,h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.02em;l
     <button class="tog" id="oVoice" aria-pressed="true">Голос<span class="sw"></span></button>
     <button class="tog" id="oVib" aria-pressed="true">Вибрация<span class="sw"></span></button>
   </div>
-  <h3>Станции круга</h3>
+  <h3>Раунды круга</h3>
+  <p id="dNote" style="color:var(--work);font-size:13px;margin:-4px 0 8px"></p>
   <div class="sl" id="dSt"></div>
   <h3 id="dFinH">Финишер</h3>
   <div class="sl" id="dFinSt"></div>
@@ -149,13 +150,13 @@ h1,h2,h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.02em;l
 <style>
 #run{--ph:var(--prep);padding-top:10px;display:none;flex-direction:column;gap:10px}
 #run.on{display:flex}
-#run[data-ph="work"]{--ph:var(--work)}#run[data-ph="rest"],#run[data-ph="rr"]{--ph:var(--rest)}
+#run[data-ph="work"]{--ph:var(--work)}#run[data-ph="rest"],#run[data-ph="rr"],#run[data-ph="ip"]{--ph:var(--rest)}
 .rtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rtop b{font-family:var(--disp);font-size:15px;text-transform:uppercase;color:var(--mute);font-weight:600}
 .rtop button{width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:18px;font-weight:800}
 .bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--ph);border-radius:9px;transition:width .3s linear}
-.phase{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--ph);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;gap:8px}
+.phase{flex-wrap:wrap;font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--ph);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;gap:8px}
 .stage{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
 .stage .pic{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
 .ring{position:relative}
@@ -213,7 +214,7 @@ h1,h2,h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.02em;l
 <section class="view" id="done">
   <h2>Готово</h2>
   <p id="dnName"></p>
-  <div class="res"><div><b id="dnT">0:00</b>время</div><div><b id="dnR">0</b>кругов</div><div><b id="dnS">0</b>станций</div></div>
+  <div class="res"><div><b id="dnT">0:00</b>время</div><div><b id="dnR">0</b>кругов</div><div><b id="dnS">0</b>раундов</div></div>
   <button id="dnAgain">Ещё раз</button>
   <button id="dnHome">К программам</button>
 </section>
@@ -253,8 +254,20 @@ ohwalk:{n:"Ходьба с блином над головой",c:"Блин на 
 wheel:{n:"Руль с блином",c:"Блин на вытянутых руках перед собой. Вращай как руль влево и вправо, плечи опущены.",eq:"pl",v:"f",pr:17,f:[P(100,106,-90,84,178,116,178,80,82,120,100),P(100,106,-90,84,178,116,178,80,100,120,82)]},
 chop:{n:"Дровосек с блином",c:"От бедра по диагонали вверх к противоположному плечу. Половину времени на каждую сторону.",eq:"pl",v:"f",f:[P(100,112,-90,82,178,118,178,64,112,78,118),P(100,106,-90,82,178,118,178,122,14,136,22)]},
 jsquat:{n:"Приседания с выпрыгиванием",c:"Присед и мощный прыжок вверх. Приземляйся мягко, сразу в следующий присед.",eq:"",seg:.4,f:[P(86,140,-68,96,178,108,178,118,110,118,110),P(100,98,-90,96,170,108,170,92,96,92,96)]}
+,
+skip:{n:"Прыжки как на скакалке",c:"Лёгкие подскоки на носках, пятки не касаются пола. Кисти вращают воображаемую скакалку.",eq:"",cat:"box",seg:.22,f:[P(100,108,-90,96,178,104,178,110,100,110,100),P(100,100,-90,96,170,104,170,110,92,110,92)]},
+plscissor:{n:"Ножницы через блин",c:"Одна нога на блине, вторая на полу. В прыжке меняй ноги местами, руки у подбородка.",eq:"fl",px:108,cat:"box",seg:.2,f:[P(100,106,-88,76,178,110,171,114,60,110,64),P(100,98,-88,92,166,98,164,114,52,110,56),P(100,106,-88,110,171,76,178,114,60,110,64),P(100,98,-88,98,164,92,166,114,52,110,56)]},
+pltap:{n:"Касания блина носками",c:"Быстро по очереди касайся блина носком. Вес на опорной ноге, корпус ровный.",eq:"fl",px:128,cat:"box",seg:.22,f:[P(96,106,-88,94,178,124,170,110,60,106,64),P(96,106,-88,124,170,94,178,110,60,106,64)]},
+pljump:{n:"Запрыгивания на блин",c:"Двумя ногами на блин и обратно. Приземляйся тихо на носки, колени мягкие.",eq:"fl",px:124,cat:"box",seg:.32,f:[P(86,112,-84,82,178,90,178,100,66,96,70),P(122,102,-88,118,171,126,171,136,56,132,60)]},
+plfwd:{n:"Перепрыгивания через блин вперёд-назад",c:"Двумя ногами через блин вперёд и сразу назад. Прыжок низкий и быстрый.",eq:"fl",px:100,cat:"box",seg:.26,f:[P(72,112,-86,68,178,76,178,86,66,82,70),P(100,94,-88,96,160,104,160,114,48,110,52),P(128,112,-86,124,178,132,178,142,66,138,70),P(100,94,-88,96,160,104,160,114,48,110,52)]},
+plside:{n:"Перепрыгивания через блин боком",c:"Ноги вместе, прыжок через блин влево и вправо. Плечи не раскачивай.",eq:"fl",px:100,cat:"box",v:"f",es:[1,-1],seg:.26,f:[P(62,112,-90,56,178,68,178,53,64,71,64),P(100,94,-90,94,160,106,160,91,46,109,46),P(138,112,-90,132,178,144,178,129,64,147,64),P(100,94,-90,94,160,106,160,91,46,109,46)]},
+plinout:{n:"Ноги врозь и вместе на блин",c:"Прыжком ноги на блин вместе, прыжком на пол по бокам от блина. Держи ритм.",eq:"fl",px:100,cat:"box",v:"f",es:[1,-1],seg:.25,f:[P(100,100,-90,94,171,106,171,91,52,109,52),P(100,108,-90,68,178,132,178,91,60,109,60)]},
+plstep:{n:"Перешагивания через блин боком",c:"Приставными шагами через блин: одна нога на блин, вторая на пол, и обратно.",eq:"fl",px:100,cat:"box",v:"f",es:[1,-1],seg:.35,f:[P(82,110,-90,64,178,100,171,73,62,91,62),P(118,110,-90,100,171,136,178,109,62,127,62)]},
+shuttle:{n:"Челнок в стойке",c:"Боксёрская стойка, короткие подскоки вперёд и назад на носках. Ноги не скрещивай.",eq:"",cat:"box",seg:.3,f:[P(96,112,-86,78,178,112,178,110,66,106,70),P(112,110,-86,94,176,128,178,126,64,122,68)]},
+highknee:{n:"Бег с высоким подниманием бедра",c:"Бег на месте, колено до уровня пояса. Руки работают как при беге.",eq:"",cat:"box",seg:.25,f:[P(100,106,-90,98,178,118,142,112,84,92,104),P(100,106,-90,118,142,98,178,92,104,112,84)]},
+shadow:{n:"Бой с тенью",c:"Стойка, лёгкий челнок, прямые удары левой и правой. После удара рука сразу к подбородку.",eq:"",cat:"box",seg:.28,f:[P(98,112,-86,80,178,114,178,112,66,108,70),P(98,112,-86,80,178,114,178,112,66,150,62),P(98,112,-86,80,178,114,178,112,66,108,70),P(102,112,-84,80,178,114,178,152,62,112,68)]}
 };
-const EQN={kb1:"гиря",kb2:"гиря",db:"гантели",pl:"блин",pl2:"блин"};
+const EQN={kb1:"гиря",kb2:"гиря",db:"гантели",pl:"блин",pl2:"блин",fl:"блин"};
 
 /* ---------- programs ---------- */
 const PR=[
@@ -284,6 +297,10 @@ const PR=[
 {id:"plate",name:"Только блин",tag:"Один снаряд",desc:"Шесть упражнений с одним блином на ноги, плечи и корпус.",w:40,r:20,rr:75,rd:4,
  st:[{e:"plsquat"},{e:"halo"},{e:"wheel"},{e:"chop",h:1},{e:"twist"},{e:"ohwalk"}],
  fin:{name:"Переноска блинов",rd:3,it:[{e:"farmer",s:40},{e:"ohwalk",s:20}]}},
+{id:"box",name:"Боксёрские ноги",tag:"Техника ног",desc:"Работа ног как у боксёров: подскоки, ножницы, прыжки на блин и через блин. Не силовая, следи за ритмом и мягким приземлением.",w:60,r:30,rr:60,rd:2,
+ st:[{e:"skip"},{e:"plscissor"},{e:"pltap"},{e:"plside"},{e:"shuttle"},{e:"plfwd"},{e:"plinout"},{e:"shadow"}]},
+{id:"rounds3",name:"Раунды по 3 минуты",tag:"Боксёрский формат",desc:"Шесть раундов по 3 минуты с минутой отдыха. Внутри раунда короткая пауза 10 секунд после каждых 50 секунд работы.",w:180,r:60,rr:60,rd:1,ip:10,sg:50,
+ st:[{e:"shuttle"},{e:"plscissor"},{e:"shadow"},{e:"plside"},{e:"skip"},{e:"highknee"}]},
 {id:"easy",name:"Лёгкий старт",tag:"Восстановление",desc:"Равные отрезки работы и отдыха, простые движения. Для первой недели или лёгкого дня.",w:30,r:30,rr:60,rd:3,
  st:[{e:"goblet"},{e:"row"},{e:"bridge"},{e:"halo"},{e:"plank"}]}
 ];
@@ -311,6 +328,7 @@ function figSVG(key,t){const ex=EX[key],p=pose(ex,t),fr=ex.v==="f",R=Math.PI/180
  else if(ex.eq==="pl")eq=pl(mid,ex.pr||13);
  else if(ex.eq==="pl2")eq=pl([mid[0],mid[1]+14],13);
  let s=`<line class="gr" x1="8" y1="183" x2="192" y2="183"/>`;
+ if(ex.eq==="fl")s+=`<rect class="ef" x="${ex.px-24}" y="175" width="48" height="7.5" rx="3"/>`;
  if(ex.bh)s+=eq;
  s+=arm(0)+leg(0);
  if(fr)s+=ln("n",[S[0][0],S[0][1],S[1][0],S[1][1]])+ln("n",[H[0][0],H[0][1],H[1][0],H[1][1]]);
@@ -321,7 +339,8 @@ const figTag=(key,stat)=>`<svg class="fig" viewBox="0 -16 200 204" data-ex="${ke
 const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
 let lastPaint=0;
 function paint(now){requestAnimationFrame(paint);if(now-lastPaint<33)return;lastPaint=now;
- document.querySelectorAll(".view.on svg.fig[data-ex]").forEach(el=>{const k=el.dataset.ex,ex=EX[k];
+ const vh=innerHeight||9999;document.querySelectorAll(".view.on svg.fig[data-ex]").forEach(el=>{const k=el.dataset.ex,ex=EX[k];
+  if(!el.dataset.static&&!still){const b=el.getBoundingClientRect();if(b.bottom<-50||b.top>vh+50)return}
   if(el.dataset.static||still){if(el.dataset.done!==k){el.innerHTML=figSVG(k,(ex.th||1)*(ex.seg||.8));el.dataset.done=k}}
   else el.innerHTML=figSVG(k,now/1000)})}
 requestAnimationFrame(paint);
@@ -335,12 +354,15 @@ const ALL=()=>PR.concat(DB.custom||[]);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const HALF={cleanjerk:1,kbrow:1,chop:1};
 const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
-function cfgOf(p){const c=DB.cfg[p.id]||{};return{w:c.w??p.w,r:c.r??p.r,rr:c.rr??p.rr,rd:c.rd??p.rd,fin:c.fin??false}}
-function build(p,c){const ph=[{t:"prep",s:10}],n=p.st.length;
- for(let r=1;r<=c.rd;r++)p.st.forEach((st,i)=>{ph.push({t:"work",s:c.w,e:st.e,n:st.n,h:st.h,r,i:i+1});
-  if(i<n-1){if(c.r>0)ph.push({t:"rest",s:c.r})}else if(r<c.rd&&c.rr>0)ph.push({t:"rr",s:c.rr})});
+function cfgOf(p){const c=DB.cfg[p.id]||{};return{w:c.w??p.w,r:c.r??p.r,rr:c.rr??p.rr,rd:c.rd??p.rd,ip:c.ip??p.ip??0,sg:c.sg??p.sg??30,rn:Math.max(1,Math.min(40,c.rn??p.st.length)),fin:c.fin??false}}
+function build(p,c){const ph=[{t:"prep",s:10}],n=p.st.length,split=c.ip>0&&c.sg<c.w;
+ for(let r=1;r<=c.rd;r++)for(let k=1;k<=c.rn;k++){const st=p.st[(k-1)%n];let t=0,first=true;
+  while(t<c.w){let s=split?Math.min(c.sg,c.w-t):c.w;if(split&&c.w-t-s<=c.ip+4)s=c.w-t;t+=s;
+   ph.push({t:"work",s,e:st.e,n:st.n,h:st.h,r,i:k,first,left:split?c.w-t:undefined});first=false;
+   if(t<c.w){ph.push({t:"ip",s:c.ip,e:st.e,n:st.n,r,i:k,left:c.w-t-c.ip});t+=c.ip}}
+  if(k<c.rn){if(c.r>0)ph.push({t:"rest",s:c.r})}else if(r<c.rd&&c.rr>0)ph.push({t:"rr",s:c.rr})}
  if(p.fin&&c.fin){ph.push({t:"rest",s:30,fin:1});for(let r=0;r<p.fin.rd;r++)p.fin.it.forEach(it=>ph.push({t:"work",s:it.s,e:it.e,n:it.n,fin:1}))}
- let nx=null;for(let i=ph.length-1;i>=0;i--){ph[i].nx=nx;if(ph[i].t==="work")nx=ph[i]}
+ let nx=null;for(let i=ph.length-1;i>=0;i--){ph[i].nx=nx;if(ph[i].t==="work"&&ph[i].first!==false)nx=ph[i]}
  return ph}
 const total=ph=>ph.reduce((a,x)=>a+x.s,0);
 const eqOf=p=>{const s=new Set();p.st.forEach(x=>{const q=EQN[EX[x.e].eq];if(q)s.add(q)});return[...s]};
@@ -350,12 +372,13 @@ function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.togg
 function renderHome(){
  $("stN").textContent=DB.log.length;$("stM").textContent=Math.round(DB.log.reduce((a,x)=>a+x.s,0)/60);
  $("plist").innerHTML=ALL().map((p,i)=>{const c=cfgOf(p),t=total(build(p,c));
-  return`<button class="pc" data-i="${i}"><span class="th">${figTag(p.st[0].e,1)}</span><span><span class="num">${String(i+1).padStart(2,"0")} · ${p.tag}</span><h3>${esc(p.name)}</h3><span class="chips"><span class="chip t">${Math.round(t/60)} мин</span><span class="chip">${c.w}/${c.r} × ${c.rd}</span>${eqOf(p).map(e=>`<span class="chip">${e}</span>`).join("")}</span></span></button>`}).join("")}
+  return`<button class="pc" data-i="${i}"><span class="th">${figTag(p.st[0].e,1)}</span><span><span class="num">${String(i+1).padStart(2,"0")} · ${p.tag}</span><h3>${esc(p.name)}</h3><span class="chips"><span class="chip t">${Math.round(t/60)} мин</span><span class="chip">${c.w>=60?mmss(c.w):c.w}/${c.r} · ${c.rn}×${c.rd}</span>${eqOf(p).map(e=>`<span class="chip">${e}</span>`).join("")}</span></span></button>`}).join("")}
 $("plist").addEventListener("click",e=>{const b=e.target.closest(".pc");if(b)openDetail(+b.dataset.i)});
 
 /* ---------- detail ---------- */
 let cur=null;
-const SET=[["rd","Круги",1,10,1],["w","Работа, с",10,120,5],["r","Отдых, с",0,90,5],["rr","Между кругами, с",0,180,15]];
+const SET=[{k:"w",l:"Раунд (одно упражнение)",a:10,b:300,t:1},{k:"r",l:"Отдых между раундами",a:0,b:180,s:5},{k:"ip",l:"Пауза внутри раунда",a:0,b:20,s:5},{k:"sg",l:"Работа до паузы",a:10,b:290,t:1},{k:"rn",l:"Раундов в круге",a:1,b:40,s:1,n:1},{k:"rd",l:"Кругов",a:1,b:15,s:1,n:1},{k:"rr",l:"Отдых между кругами",a:0,b:300,s:15}];
+const ft=v=>v>=60?mmss(v):v+" с";
 function openDetail(i){cur=typeof i==="number"?ALL()[i]:i;const p=cur;
  $("dActs").innerHTML=p.custom?'<button id="aEdit">Изменить упражнения</button><button class="del" id="aDel">Удалить</button>':'<button id="aCopy">Сделать свою на основе этой</button>';
  $("dName").textContent=p.name;$("dDesc").textContent=p.desc;
@@ -365,42 +388,43 @@ function openDetail(i){cur=typeof i==="number"?ALL()[i]:i;const p=cur;
   $("dFinSt").innerHTML=f.it.map(s=>row(s.e,s.s+" с",s.n)).join("")}
  renderSet();show("detail")}
 const row=(e,lab,n)=>`<div class="sr"><span class="th">${figTag(e)}</span><span><i>${lab}</i><b>${EX[e].n}</b><span>${n||EX[e].c}</span></span></div>`;
-function renderSet(){const c=cfgOf(cur);
- $("dSet").innerHTML=SET.map(([k,l])=>`<div class="stp"><label for="o_${k}">${l}</label><div><button data-k="${k}" data-d="-1" aria-label="Меньше">&minus;</button><output id="o_${k}">${c[k]}</output><button data-k="${k}" data-d="1" aria-label="Больше">+</button></div></div>`).join("");
+function renderSet(){const c=cfgOf(cur),n=cur.st.length;
+ $("dSet").innerHTML=SET.map(o=>`<div class="stp"${o.k==="sg"&&!c.ip?' style="opacity:.45"':""}><label for="o_${o.k}">${o.l}</label><div><button data-k="${o.k}" data-d="-1" aria-label="Меньше">&minus;</button><output id="o_${o.k}">${o.n?c[o.k]:o.k==="ip"&&!c.ip?"нет":ft(c[o.k])}</output><button data-k="${o.k}" data-d="1" aria-label="Больше">+</button></div></div>`).join("");
+ $("dNote").textContent=c.rn>n?"Раундов больше, чем упражнений: упражнения идут по очереди и повторяются.":c.rn<n?"Раундов меньше, чем упражнений: в круг попадут первые "+c.rn+".":c.ip&&c.sg>=c.w?"Пауза не сработает: «Работа до паузы» должна быть короче раунда.":"";
  $("dFin").setAttribute("aria-pressed",c.fin);$("dFinH").style.opacity=$("dFinSt").style.opacity=c.fin?1:.45;
  $("dTotal").textContent="Всего "+mmss(total(build(cur,c)));
  [["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",DB[k]))}
 function setCfg(k,v){DB.cfg[cur.id]=Object.assign(cfgOf(cur),{[k]:v});save();renderSet()}
-$("dSet").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const s=SET.find(x=>x[0]===b.dataset.k),c=cfgOf(cur);
- setCfg(s[0],Math.max(s[2],Math.min(s[3],c[s[0]]+s[4]*b.dataset.d)))});
+$("dSet").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=SET.find(x=>x.k===b.dataset.k),v=cfgOf(cur)[o.k],d=+b.dataset.d,st=o.t?(d>0?(v<60?5:15):(v<=60?5:15)):o.s;
+ setCfg(o.k,Math.max(o.a,Math.min(o.b,v+st*d)))});
 $("dFin").onclick=()=>setCfg("fin",!cfgOf(cur).fin);
 [["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).onclick=()=>{DB[k]=!DB[k];save();renderSet();if(k==="snd"&&DB.snd){audio();beep(1320,.15)}});
 $("dBack").onclick=()=>{renderHome();show("home")};
 
 /* ---------- editor: own programs ---------- */
 let ED=null,flt="all";
-const FL=[["all","Все"],["kb","Гиря"],["db","Гантели"],["pl","Блин"],["no","Без снаряда"]];
-const grp=k=>{const q=EX[k].eq;return q?q.slice(0,2):"no"};
+const FL=[["all","Все"],["box","Работа ног"],["kb","Гиря"],["db","Гантели"],["pl","Блин"],["no","Без снаряда"]];
+const grp=k=>{const q=EX[k].eq;return EX[k].cat||(q?q.slice(0,2):"no")};
 function openEdit(src){
  if(src&&src.custom)ED={id:src.id,st:src.st.map(s=>s.e),base:src};
  else ED={id:null,st:src?src.st.map(s=>s.e):[],base:src?Object.assign({},src,cfgOf(src)):null};
  $("eName").value=src?(src.custom?src.name:src.name+" (моя)"):"";
  $("eTitle").textContent=src&&src.custom?"Изменить программу":"Своя программа";flt="all";renderEdit();show("edit")}
 function renderEdit(){const n=ED.st.length;
- $("eCnt").textContent="Мой круг: "+n+" "+(n%10===1&&n!==11?"станция":n%10>=2&&n%10<=4&&(n<10||n>20)?"станции":"станций");
- $("eList").innerHTML=n?ED.st.map((k,i)=>`<div class="er"><span class="th">${figTag(k,1)}</span><span><i>${i+1}</i><b>${EX[k].n}</b></span><span class="bt"><button data-a="up" data-i="${i}" aria-label="Выше"${i?"":" disabled"}>&uarr;</button><button data-a="dn" data-i="${i}" aria-label="Ниже"${i<n-1?"":" disabled"}>&darr;</button><button data-a="rm" data-i="${i}" aria-label="Убрать">&times;</button></span></div>`).join(""):'<div class="empty">Пока пусто. Нажимай на упражнения ниже, они встанут в круг по порядку. Одно упражнение можно добавить несколько раз.</div>';
+ $("eCnt").textContent="Мой круг: "+n+" "+(n%10===1&&n!==11?"раунд":n%10>=2&&n%10<=4&&(n<10||n>20)?"раунда":"раундов");
+ $("eList").innerHTML=n?ED.st.map((k,i)=>`<div class="er"><span class="th">${figTag(k)}</span><span><i>${i+1}</i><b>${EX[k].n}</b></span><span class="bt"><button data-a="up" data-i="${i}" aria-label="Выше"${i?"":" disabled"}>&uarr;</button><button data-a="dn" data-i="${i}" aria-label="Ниже"${i<n-1?"":" disabled"}>&darr;</button><button data-a="rm" data-i="${i}" aria-label="Убрать">&times;</button></span></div>`).join(""):'<div class="empty">Пока пусто. Нажимай на упражнения ниже, они встанут в круг по порядку. Одно упражнение можно добавить несколько раз.</div>';
  $("eFlt").innerHTML=FL.map(([k,l])=>`<button data-f="${k}" aria-pressed="${flt===k}">${l}</button>`).join("");
- $("ePick").innerHTML=Object.keys(EX).filter(k=>flt==="all"||grp(k)===flt).map(k=>`<button data-k="${k}">${figTag(k,1)}${EX[k].n}</button>`).join("");
- $("eSub").textContent=n?"Время и круги настроишь на следующем экране":"Добавь хотя бы одно упражнение"}
+ $("ePick").innerHTML=Object.keys(EX).filter(k=>flt==="all"||grp(k)===flt).map(k=>`<button data-k="${k}">${figTag(k)}${EX[k].n}</button>`).join("");
+ $("eSub").textContent=n?"Время раундов и круги настроишь на следующем экране":"Добавь хотя бы одно упражнение"}
 $("eFlt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){flt=b.dataset.f;renderEdit()}});
-$("ePick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(ED.st.length>=12)return toast("Максимум 12 станций");ED.st.push(b.dataset.k);renderEdit();toast("Добавлено")});
+$("ePick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(ED.st.length>=40)return toast("Максимум 40 раундов");ED.st.push(b.dataset.k);renderEdit();toast("Добавлено")});
 $("eList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,a=b.dataset.a,s=ED.st;
  if(a==="rm")s.splice(i,1);else{const j=a==="up"?i-1:i+1;[s[i],s[j]]=[s[j],s[i]]}renderEdit()});
 $("eSave").onclick=()=>{if(!ED.st.length)return toast("Добавь упражнение");
  const b=ED.base||{},eqs=new Set(ED.st.map(k=>EQN[EX[k].eq]).filter(Boolean));
  const p={id:ED.id||"c"+Date.now(),custom:1,name:$("eName").value.trim()||"Моя программа "+(DB.custom.length+1),tag:"Своя",
   desc:"Собственная программа"+(eqs.size?": "+[...eqs].join(", ")+".":" без снарядов."),w:b.w||40,r:b.r??20,rr:b.rr??75,rd:b.rd||4,st:ED.st.map(e=>HALF[e]?{e,h:1}:{e})};
- const i=DB.custom.findIndex(x=>x.id===p.id);if(i>=0)DB.custom[i]=p;else DB.custom.push(p);save();openDetail(p);toast("Сохранено")};
+ const i=DB.custom.findIndex(x=>x.id===p.id);if(i>=0)DB.custom[i]=p;else DB.custom.push(p);if(DB.cfg[p.id])delete DB.cfg[p.id].rn;save();openDetail(p);toast("Сохранено")};
 $("eBack").onclick=()=>{if(ED.id)openDetail(ED.base);else{renderHome();show("home")}};
 $("addBtn").onclick=()=>openEdit(null);
 $("dActs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -422,24 +446,24 @@ document.addEventListener("visibilitychange",()=>{if(RUN&&!RUN.paused&&document.
 
 /* ---------- timer ---------- */
 let RUN=null,iv=null;
-const PHN={prep:"Приготовься",work:"Работа",rest:"Отдых",rr:"Отдых между кругами"};
+const PHN={prep:"Приготовься",work:"Работа",rest:"Отдых",rr:"Отдых между кругами",ip:"Пауза"};
 function start(){audio();const c=cfgOf(cur),ph=build(cur,c);
  RUN={p:cur,c,ph,i:0,end:0,left:0,paused:false,last:-1,t0:Date.now(),tot:total(ph)};
  $("rProg").textContent=cur.name;show("run");wake(true);enter(0,true);clearInterval(iv);iv=setInterval(tick,100)}
 function enter(i,quiet){const R=RUN;if(i>=R.ph.length)return finish();if(i<0)i=0;R.i=i;const x=R.ph[i];
  R.left=x.s*1000;R.end=Date.now()+R.left;R.last=-1;x.hd=false;
- const ex=x.t==="work"?x:x.nx,E=ex?EX[ex.e]:null;
+ const ex=x.e?x:x.nx,E=ex?EX[ex.e]:null;
  $("run").dataset.ph=x.t;$("rPhase").textContent=x.fin&&x.t==="work"?"Финишер":PHN[x.t];
- $("rMeta").textContent=x.t==="work"&&!x.fin?`Круг ${x.r}/${R.c.rd} · ${x.i}/${R.p.st.length}`:x.t==="rr"?`Дальше круг ${x.nx.r}/${R.c.rd}`:"";
- if(E){$("rFig").dataset.ex=ex.e;$("rName").textContent=(x.t==="work"?"":"Далее: ")+E.n;$("rCue").textContent=ex.n||E.c}
- const nw=x.t==="work"?x.nx:null;
- $("rNext").innerHTML=x.t==="work"?(nw?`Следующее: <b>${EX[nw.e].n}</b>`:"Это <b>последний отрезок</b>"):x.fin?"Впереди <b>финишер</b>":x.t==="prep"?"Займи место, возьми снаряд":"Дыши, встряхни руки, подойди к снаряду";
- if(!quiet){if(x.t==="work"){SIG.work();say(E.n)}else{SIG.rest();say((x.t==="rr"?"Отдых между кругами. ":"Отдых. ")+(E?"Далее "+E.n:""))}}
+ $("rMeta").textContent=x.e&&!x.fin?`Круг ${x.r}/${R.c.rd} · раунд ${x.i}/${R.c.rn}`:x.t==="rr"?`Дальше круг ${x.nx.r}/${R.c.rd}`:"";
+ if(E){$("rFig").dataset.ex=ex.e;$("rName").textContent=(x.e?"":"Далее: ")+E.n;$("rCue").textContent=ex.n||E.c}
+ const nw=x.e?x.nx:null;
+ $("rNext").innerHTML=x.e?(nw?`Следующее: <b>${EX[nw.e].n}</b>`:"Это <b>последний раунд</b>")+(x.left!==undefined?'<br><span id="rLeft"></span>':""):x.fin?"Впереди <b>финишер</b>":x.t==="prep"?"Займи место, возьми снаряд":"Дыши, встряхни руки, подойди к снаряду";
+ if(!quiet){if(x.t==="work"){SIG.work();say(x.first===false?"Работа":E.n)}else if(x.t==="ip"){SIG.half();say("Пауза")}else{SIG.rest();say((x.t==="rr"?"Отдых между кругами. ":"Отдых. ")+(E?"Далее "+E.n:""))}}
  else say("Приготовься. "+(E?E.n:""));
  draw()}
 function draw(){const R=RUN,x=R.ph[R.i],left=R.paused?R.left:Math.max(0,R.end-Date.now()),sec=Math.ceil(left/1000);
  $("rTime").textContent=sec>=60?mmss(sec):sec;$("rRing").style.strokeDashoffset=333*(1-left/(x.s*1000));
- let done=0;for(let j=0;j<R.i;j++)done+=R.ph[j].s;$("rBar").style.width=(100*(done+x.s-left/1000)/R.tot)+"%";return{left,sec,x}}
+ let done=0;for(let j=0;j<R.i;j++)done+=R.ph[j].s;$("rBar").style.width=(100*(done+x.s-left/1000)/R.tot)+"%";const rl=$("rLeft");if(rl)rl.textContent="До конца раунда "+mmss(x.left+sec);return{left,sec,x}}
 function tick(){const R=RUN;if(!R||R.paused)return;const{left,sec,x}=draw();
  if(sec!==R.last){R.last=sec;if(sec<=3&&sec>0&&left>0)SIG.tick();
   if(x.h&&!x.hd&&sec===Math.floor(x.s/2)){x.hd=true;SIG.half();toast("Смени руку");say("Смени руку")}}
@@ -450,7 +474,7 @@ function stop(){clearInterval(iv);wake(false);try{window.Android?Android.hush():
 function finish(){const R=RUN,sec=Math.round((Date.now()-R.t0)/1000);stop();SIG.end();say("Тренировка закончена. Отличная работа");
  DB.log.push({id:R.p.id,ts:Date.now(),s:sec});if(DB.log.length>500)DB.log.shift();save();
  $("dnName").textContent=R.p.name+". Попей воды и походи пару минут, чтобы пульс успокоился.";
- $("dnT").textContent=mmss(sec);$("dnR").textContent=R.c.rd;$("dnS").textContent=R.ph.filter(x=>x.t==="work").length;RUN=null;show("done")}
+ $("dnT").textContent=mmss(sec);$("dnR").textContent=R.c.rd;$("dnS").textContent=R.ph.filter(x=>x.t==="work"&&x.first!==false&&!x.fin).length;RUN=null;show("done")}
 $("dGo").onclick=start;
 $("rPause").onclick=()=>pause(!RUN.paused);
 $("rSkip").onclick=()=>{audio();const p=RUN.paused;enter(RUN.i+1,p);if(RUN&&p){RUN.left=RUN.ph[RUN.i].s*1000;draw()}};
