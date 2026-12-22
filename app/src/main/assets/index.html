@@ -101,7 +101,7 @@ h1,h2,h3{font-family:var(--disp);text-transform:uppercase;letter-spacing:.02em;l
   <button class="tog" id="dFin" aria-pressed="false"><span><b id="dFinName"></b><small id="dFinSub"></small></span><span class="sw"></span></button>
   <div class="opts">
     <button class="tog" id="oSnd" aria-pressed="true">Сигналы<span class="sw"></span></button>
-    <button class="tog" id="oVoice" aria-pressed="true">Голос<span class="sw"></span></button>
+    <button class="tog" id="oVoice" aria-pressed="true"><span id="oVoiceL">Голос</span><span class="sw"></span></button>
     <button class="tog" id="oVib" aria-pressed="true">Вибрация<span class="sw"></span></button>
   </div>
   <h3>Раунды круга</h3>
@@ -372,7 +372,7 @@ function paint(now){requestAnimationFrame(paint);if(now-lastPaint<33)return;last
 requestAnimationFrame(paint);
 
 /* ---------- storage ---------- */
-let DB={cfg:{},log:[],custom:[],snd:true,voice:true,vib:true};
+let DB={cfg:{},log:[],custom:[],snd:true,voice:true,vz:"m",vib:true};
 try{const s=JSON.parse(localStorage.getItem("krug.v1"));if(s)DB=Object.assign(DB,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("krug.v1",JSON.stringify(DB))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -422,12 +422,14 @@ function renderSet(){const c=cfgOf(cur),n=cur.st.length;
  $("dSum").innerHTML=`<b>1 круг = ${rw(c.rn)}</b>, на каждый раунд одно упражнение по очереди. Кругов: <b>${c.rd}</b>, всего ${rw(c.rn*c.rd)}.`+(c.ip?` Пауза ${c.ip} с внутри раунда (${c.pn} за раунд) упражнение не меняет и новым раундом не считается.`:"");
  $("dFin").setAttribute("aria-pressed",c.fin);$("dFinH").style.opacity=$("dFinSt").style.opacity=c.fin?1:.45;
  $("dTotal").textContent="Всего "+mmss(total(build(cur,c)));
- [["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",DB[k]))}
+ [["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).setAttribute("aria-pressed",DB[k]));
+ $("oVoiceL").textContent=!DB.voice?"Голос: выкл":DB.vz==="f"?"Голос: женский":"Голос: мужской"}
 function setCfg(k,v){DB.cfg[cur.id]=Object.assign(cfgOf(cur),{[k]:v});save();renderSet()}
 $("dSet").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const o=SET.find(x=>x.k===b.dataset.k),v=cfgOf(cur)[o.k],d=+b.dataset.d,st=o.t?(d>0?(v<60?5:15):(v<=60?5:15)):o.s;
  setCfg(o.k,Math.max(o.a,Math.min(o.b,v+st*d)))});
 $("dFin").onclick=()=>setCfg("fin",!cfgOf(cur).fin);
-[["oSnd","snd"],["oVoice","voice"],["oVib","vib"]].forEach(([id,k])=>$(id).onclick=()=>{DB[k]=!DB[k];save();renderSet();if(k==="snd"&&DB.snd){audio();beep(1320,.15)}});
+[["oSnd","snd"],["oVib","vib"]].forEach(([id,k])=>$(id).onclick=()=>{DB[k]=!DB[k];save();renderSet();if(k==="snd"&&DB.snd){audio();beep(1320,.15)}});
+$("oVoice").onclick=()=>{if(!DB.voice){DB.voice=true;DB.vz="m"}else if(DB.vz==="m")DB.vz="f";else DB.voice=false;save();renderSet();audio();if(DB.voice)say("Приготовься",["prep"]);else hush()};
 $("dBack").onclick=()=>{renderHome();show("home")};
 
 /* ---------- editor: own programs ---------- */
@@ -466,7 +468,16 @@ function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)(
 function beep(f,d,at=0,v=.35){if(!DB.snd||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type="square";o.frequency.value=f;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const vib=p=>{if(!DB.vib)return;try{if(window.Android)Android.vibrate([].concat(p).join(","));else navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-function say(t){if(!DB.voice)return;if(window.Android){try{Android.say(t)}catch(e){}return}try{const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function tts(t){if(window.Android){try{Android.say(t)}catch(e){}return}try{const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const CL={};let sayId=0,playing=[];
+function clip(k){const id=DB.vz+"/"+k,url="audio/"+id+".mp3";if(CL[id])return CL[id];
+ const el=()=>new Promise(res=>{try{const a=new Audio();a.preload="auto";a.oncanplaythrough=()=>res(a);a.onerror=()=>res(null);setTimeout(()=>res(a.readyState>2?a:null),4000);a.src=url;a.load()}catch(e){res(null)}});
+ return CL[id]=(ac?fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(el):el())}
+function hush(){sayId++;playing.forEach(x=>{try{x.stop?x.stop():x.pause()}catch(e){}});playing=[];try{window.Android?Android.hush():speechSynthesis.cancel()}catch(e){}}
+function say(t,keys){if(!DB.voice)return;hush();const my=sayId;
+ Promise.all(keys.map(clip)).then(cl=>{if(my!==sayId)return;if(cl.some(c=>!c))return tts(t);
+  if(cl[0] instanceof AudioBuffer){let at=ac.currentTime+.45;cl.forEach(b=>{const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);n.start(at);at+=b.duration+.1;playing.push(n)})}
+  else{let i=0;const nx=()=>{if(my!==sayId||i>=cl.length)return;const a=cl[i++];playing.push(a);try{a.currentTime=0}catch(e){}a.onended=nx;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})};setTimeout(nx,450)}})}
 const SIG={tick(){beep(880,.1);vib(40)},work(){beep(1320,.5);vib(400)},rest(){beep(520,.18);beep(520,.18,.26);vib([150,80,150])},
  half(){beep(990,.1);beep(990,.1,.16);vib([80,60,80])},end(){[660,880,1100,1320].forEach((f,i)=>beep(f,i===3?.6:.16,i*.18));vib([200,100,200,100,500])}};
 let toastT;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),1800)}
@@ -478,6 +489,7 @@ let RUN=null,iv=null;
 const PHN={prep:"Приготовься",work:"Работа",rest:"Отдых",rr:"Отдых между кругами",ip:"Пауза в раунде"};
 function start(){audio();const c=cfgOf(cur),ph=build(cur,c);
  RUN={p:cur,c,ph,i:0,end:0,left:0,paused:false,last:-1,t0:Date.now(),tot:total(ph)};
+ if(DB.voice)[...new Set(ph.filter(x=>x.e).map(x=>"ex_"+x.e))].concat(["prep","rest","next","rr","circle","pause","go","switch","done"]).forEach(clip);
  $("rProg").textContent=cur.name;show("run");wake(true);enter(0,true);clearInterval(iv);iv=setInterval(tick,100)}
 function enter(i,quiet){const R=RUN;if(i>=R.ph.length)return finish();if(i<0)i=0;R.i=i;const x=R.ph[i];
  R.left=x.s*1000;R.end=Date.now()+R.left;R.last=-1;x.hd=false;
@@ -487,20 +499,20 @@ function enter(i,quiet){const R=RUN;if(i>=R.ph.length)return finish();if(i<0)i=0
  if(E){$("rFig").dataset.ex=ex.e;$("rName").textContent=(x.e?"":"Далее: ")+E.n;$("rCue").textContent=ex.n||E.c}
  const nw=x.e?x.nx:null;
  $("rNext").innerHTML=x.e?(nw?`Следующее: <b>${EX[nw.e].n}</b>`:"Это <b>последний раунд</b>")+(x.left!==undefined?'<br><span id="rLeft"></span>':""):x.fin?"Впереди <b>финишер</b>":x.t==="prep"?"Займи место, возьми снаряд":"Дыши, встряхни руки, подойди к снаряду";
- if(!quiet){if(x.t==="work"){if(x.first===false){SIG.half();say("Продолжаем")}else{SIG.work();say(E.n)}}else if(x.t==="ip"){SIG.half();say("Пауза")}else{SIG.rest();say((x.t==="rr"?"Круг "+(x.nx.r-1)+" пройден. Отдых между кругами. ":"Отдых. ")+(E?"Далее "+E.n:""))}}
- else say("Приготовься. "+(E?E.n:""));
+ if(!quiet){if(x.t==="work"){if(x.first===false){SIG.half();say("Продолжаем",["go"])}else{SIG.work();say(E.n,["ex_"+ex.e])}}else if(x.t==="ip"){SIG.half();say("Пауза",["pause"])}else{SIG.rest();say((x.t==="rr"?"Круг пройден. Отдых между кругами. ":"Отдых. ")+(E?"Далее "+E.n:""),(x.t==="rr"?["circle","rr"]:["rest"]).concat(E?["next","ex_"+ex.e]:[]))}}
+ else say("Приготовься. "+(E?E.n:""),["prep"].concat(E?["ex_"+ex.e]:[]));
  draw()}
 function draw(){const R=RUN,x=R.ph[R.i],left=R.paused?R.left:Math.max(0,R.end-Date.now()),sec=Math.ceil(left/1000);
  $("rTime").textContent=sec>=60?mmss(sec):sec;$("rRing").style.strokeDashoffset=333*(1-left/(x.s*1000));
  let done=0;for(let j=0;j<R.i;j++)done+=R.ph[j].s;$("rBar").style.width=(100*(done+x.s-left/1000)/R.tot)+"%";const rl=$("rLeft");if(rl)rl.textContent=(x.part?"Часть "+x.part+"/"+x.parts+" этого раунда · до":"До")+" конца раунда "+mmss(x.left+sec);return{left,sec,x}}
 function tick(){const R=RUN;if(!R||R.paused)return;const{left,sec,x}=draw();
  if(sec!==R.last){R.last=sec;if(sec<=3&&sec>0&&left>0)SIG.tick();
-  if(x.h&&!x.hd&&sec===Math.floor(x.s/2)){x.hd=true;SIG.half();toast("Смени руку");say("Смени руку")}}
+  if(x.h&&!x.hd&&sec===Math.floor(x.s/2)){x.hd=true;SIG.half();toast("Смени руку");say("Смени руку",["switch"])}}
  if(left<=0)enter(R.i+1)}
-function pause(v){const R=RUN;if(!R||R.paused===v)return;R.paused=v;if(v){R.left=Math.max(0,R.end-Date.now());try{window.Android?Android.hush():speechSynthesis.cancel()}catch(e){}}else{audio();R.end=Date.now()+R.left}
+function pause(v){const R=RUN;if(!R||R.paused===v)return;R.paused=v;if(v){R.left=Math.max(0,R.end-Date.now());hush()}else{audio();R.end=Date.now()+R.left}
  $("rPause").textContent=v?"Продолжить":"Пауза";wake(!v)}
-function stop(){clearInterval(iv);wake(false);try{window.Android?Android.hush():speechSynthesis.cancel()}catch(e){}}
-function finish(){const R=RUN,sec=Math.round((Date.now()-R.t0)/1000);stop();SIG.end();say("Тренировка закончена. Отличная работа");
+function stop(){clearInterval(iv);wake(false);hush()}
+function finish(){const R=RUN,sec=Math.round((Date.now()-R.t0)/1000);stop();SIG.end();say("Тренировка закончена. Отличная работа",["done"]);
  DB.log.push({id:R.p.id,ts:Date.now(),s:sec});if(DB.log.length>500)DB.log.shift();save();
  $("dnName").textContent=R.p.name+". Попей воды и походи пару минут, чтобы пульс успокоился.";
  $("dnT").textContent=mmss(sec);$("dnR").textContent=R.c.rd;$("dnS").textContent=R.ph.filter(x=>x.t==="work"&&x.first!==false&&!x.fin).length;RUN=null;show("done")}
