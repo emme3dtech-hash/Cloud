@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
     branches: [krug-timer]
+    paths-ignore: ['tools/**', '.github/workflows/voice.yml']
   workflow_dispatch:
 permissions:
   contents: write
